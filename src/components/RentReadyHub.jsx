@@ -1,10 +1,11 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { submitLead } from "../lib/leads";
 import { printElement } from "../lib/printUtil";
 import RentAgreementDocument from "./RentAgreementDocument";
 import { renderToStaticMarkup } from "react-dom/server";
 import { sendAgreementEmail, validRecipients } from "../lib/sendAgreement";
 import { createRentAgreement, signingLink } from "../lib/rentAgreements";
+import { fetchSiteSettings } from "../lib/siteContent";
 
 const STEPS = [
   { num: 1, title: "Property Details", desc: "Address, unit type & rent" },
@@ -57,6 +58,19 @@ export default function RentReadyHub({ onNavigate }) {
   const [signLinks, setSignLinks] = useState(null);
   const [signLinksError, setSignLinksError] = useState("");
   const [copied, setCopied] = useState("");
+  const [officialPdf, setOfficialPdf] = useState(null);
+
+  useEffect(() => {
+    fetchSiteSettings().then(({ data }) => {
+      if (data?.rentalAgreementPdfUrl) {
+        setOfficialPdf({
+          url: data.rentalAgreementPdfUrl,
+          title: data.rentalAgreementTitle || "Standard Residential Rent Agreement PDF",
+          notes: data.rentalAgreementNotes || "",
+        });
+      }
+    });
+  }, []);
 
   function handlePrintAgreement() {
     setPrintNote("");
@@ -201,7 +215,33 @@ export default function RentReadyHub({ onNavigate }) {
       </section>
 
       {/* Main Container */}
-      <div className="max-w-4xl mx-auto px-4 -mt-6 relative z-10">
+      <div className="max-w-4xl mx-auto px-4 -mt-6 relative z-10 space-y-5">
+        {officialPdf?.url && (
+          <div className="bg-white rounded-2xl shadow-md border border-blue-200 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-blue-50 text-[#1565C0] flex items-center justify-center text-lg shrink-0 border border-blue-100">
+                📄
+              </span>
+              <div>
+                <p className="text-xs sm:text-sm font-bold text-gray-900">{officialPdf.title}</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {officialPdf.notes || "Download our official ready-to-print residential rent agreement draft directly as PDF."}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              <a
+                href={officialPdf.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                className="flex-1 sm:flex-initial text-center px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#1565C0] hover:bg-[#0D47A1] transition shadow-xs"
+              >
+                Download Official PDF ↓
+              </a>
+            </div>
+          </div>
+        )}
         <div className="bg-white rounded-3xl shadow-xl border border-gray-200 p-6 sm:p-10">
           {isCompleted ? (
             <div className="py-12 text-center">

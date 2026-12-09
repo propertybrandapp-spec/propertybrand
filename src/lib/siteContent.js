@@ -209,6 +209,10 @@ function normalizeSiteSettings(row) {
     linkedin: row.linkedin_url,
     youtube: row.youtube_url,
     legalDisclaimer: row.legal_disclaimer || "",
+    rentalAgreementPdfUrl: row.rental_agreement_pdf_url || "",
+    rentalAgreementTitle: row.rental_agreement_title || "Standard Residential Rent Agreement",
+    rentalAgreementNotes: row.rental_agreement_notes || "",
+    rentalAgreementUpdatedAt: row.rental_agreement_updated_at || null,
   };
 }
 

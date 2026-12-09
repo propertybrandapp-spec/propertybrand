@@ -618,12 +618,18 @@ export default function PropertyDetail({ property: initialProperty, pool = [], o
                 ...(isLandType(property.type)
                   ? [
                       (property.plotArea || property.area) && { label: "Plot Area", value: property.plotArea ? (formatPlotArea(property.plotArea) || `${property.plotArea} sqft`) : property.area },
-                      property.plotLength && property.plotWidth && { label: "Dimensions", value: `${property.plotLength} × ${property.plotWidth} ft` },
+                      (property.plotDimensions || (property.plotLength && property.plotWidth)) && { label: "Plot Dimensions", value: property.plotDimensions || `${property.plotLength} × ${property.plotWidth} ft` },
+                      property.plotFrontage && { label: "Frontage", value: `${property.plotFrontage} ft` },
                       property.roadWidth && { label: "Road Width", value: `${property.roadWidth} ft` },
-                      property.landUse && { label: "Land Use", value: property.landUse },
+                      property.plotOpenSides && { label: "Open Sides", value: `${property.plotOpenSides} Side${property.plotOpenSides === 1 ? "" : "s"}` },
+                      property.landUse && { label: "Land-Use Type", value: property.landUse },
+                      property.plotOrientation && { label: "Plot Orientation", value: property.plotOrientation },
                       property.plotApproval && { label: "Approval", value: property.plotApproval },
-                      property.cornerPlot && { label: "Plot Type", value: "Corner plot" },
+                      property.cornerPlot && { label: "Corner Plot", value: "Yes" },
                       property.boundaryWall && { label: "Boundary Wall", value: "Built" },
+                      property.waterConnection && { label: "Water Connection", value: property.waterConnection },
+                      property.electricityConnection && { label: "Electricity", value: property.electricityConnection },
+                      property.soilType && { label: "Soil Type", value: property.soilType },
                       property.openForJda && { label: "JDA Option", value: property.jdaTerms || "Open for JDA" },
                       property.titleVerified && { label: "Title Check", value: "Verified 30-Yr" },
                       property.zoningDone && { label: "Zoning / CLU", value: "Done" },
@@ -1023,9 +1029,32 @@ export default function PropertyDetail({ property: initialProperty, pool = [], o
             )}
 
             {/* Project & Developer Information (Section 2D) */}
-            {(property.developer || property.developerName || property.project || property.projectDescription || property.developerPositioning || property.constructionPercent != null || property.constructionUpdates || (property.videoReviews && property.videoReviews.length > 0)) && (
+            {(property.developer || property.developerName || property.project || property.projectDescription || property.developerPositioning || property.constructionStage || property.constructionPercent != null || property.constructionUpdates || property.communityType || property.residentProfile || (property.videoReviews && property.videoReviews.length > 0)) && (
               <div className="mb-8 space-y-6">
                 <h2 className="text-base font-bold" style={{ color: "#1F2937" }}>Project &amp; Developer</h2>
+
+                {(property.communityType || property.residentProfile || property.project?.communityType || property.project?.residentProfile) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(property.communityType || property.project?.communityType) && (
+                      <div className="rounded-xl p-3.5 bg-indigo-50/70 border border-indigo-200 flex items-center gap-3">
+                        <span className="w-9 h-9 rounded-lg bg-white border border-indigo-100 flex items-center justify-center text-base shrink-0">🏘️</span>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Community Type</p>
+                          <p className="text-sm font-bold text-slate-900">{property.communityType || property.project?.communityType}</p>
+                        </div>
+                      </div>
+                    )}
+                    {(property.residentProfile || property.project?.residentProfile) && (
+                      <div className="rounded-xl p-3.5 bg-emerald-50/70 border border-emerald-200 flex items-center gap-3">
+                        <span className="w-9 h-9 rounded-lg bg-white border border-emerald-100 flex items-center justify-center text-base shrink-0">👨‍👩‍👧‍👦</span>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Resident Profile</p>
+                          <p className="text-sm font-bold text-slate-900">{property.residentProfile || property.project?.residentProfile}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Developer Profile & Brand Positioning (Item 2) */}
                 {(property.developer || property.developerName || property.developerPositioning) && (
@@ -1086,14 +1115,14 @@ export default function PropertyDetail({ property: initialProperty, pool = [], o
                 )}
 
                 {/* Construction Updates, Progress Bar & Milestones (Item 3) */}
-                {((property.constructionPercent != null) || property.constructionUpdates || property.project?.constructionStage || property.project?.constructionUpdates || property.status === "Under Construction") && (
+                {((property.constructionPercent != null) || property.constructionStage || property.constructionUpdates || property.project?.constructionStage || property.project?.constructionUpdates || property.status === "Under Construction") && (
                   <div className="rounded-xl p-4 bg-slate-50 border border-slate-200 space-y-3">
                     <div className="flex items-center justify-between gap-3 flex-wrap">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Construction Status</span>
-                        {(property.project?.constructionStage || property.status) && (
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Current Construction Stage</span>
+                        {(property.constructionStage || property.project?.constructionStage || property.status) && (
                           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                            {property.project?.constructionStage || property.status}
+                            {property.constructionStage || property.project?.constructionStage || property.status}
                           </span>
                         )}
                       </div>
@@ -1333,10 +1362,21 @@ export default function PropertyDetail({ property: initialProperty, pool = [], o
                 property.builtUpArea && { label: "Built-up Area (BUA)", value: `${property.builtUpArea} sqft` },
                 property.superBuiltUpArea && { label: "Sale Area (SA)", value: `${property.superBuiltUpArea} sqft` },
                 property.plotArea && { label: "Plot Area", value: formatPlotArea(property.plotArea) || `${property.plotArea} sqft` },
-                property.plotLength && property.plotWidth && { label: "Plot Dimensions", value: `${property.plotLength} ft × ${property.plotWidth} ft` },
+                (property.plotDimensions || (property.plotLength && property.plotWidth)) && { label: "Plot Dimensions", value: property.plotDimensions || `${property.plotLength} ft × ${property.plotWidth} ft` },
+                property.plotFrontage && { label: "Frontage", value: `${property.plotFrontage} ft` },
                 property.roadWidth && { label: "Road Width", value: `${property.roadWidth} ft` },
-                property.landUse && { label: "Land Use", value: property.landUse },
+                property.plotOpenSides && { label: "Open Sides", value: `${property.plotOpenSides}` },
+                property.cornerPlot && { label: "Corner Plot", value: "Yes" },
+                property.boundaryWall && { label: "Boundary Wall", value: "Built" },
+                property.landUse && { label: "Land-Use Type", value: property.landUse },
+                property.plotOrientation && { label: "Plot Orientation", value: property.plotOrientation },
+                property.soilType && { label: "Soil Type", value: property.soilType },
+                property.waterConnection && { label: "Water Connection", value: property.waterConnection },
+                property.electricityConnection && { label: "Electricity Connection", value: property.electricityConnection },
                 property.plotApproval && { label: "Approval / Layout", value: property.plotApproval },
+                (property.constructionStage || property.project?.constructionStage) && { label: "Construction Stage", value: property.constructionStage || property.project?.constructionStage },
+                (property.communityType || property.project?.communityType) && { label: "Community Type", value: property.communityType || property.project?.communityType },
+                (property.residentProfile || property.project?.residentProfile) && { label: "Resident Profile", value: property.residentProfile || property.project?.residentProfile },
                 property.totalFloors && { label: "Total Floors", value: property.totalFloors },
                 property.totalUnits && { label: "Total Units", value: property.totalUnits },
                 property.entranceDirection && { label: "Entrance Direction", value: property.entranceDirection },

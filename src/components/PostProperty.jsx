@@ -7,7 +7,7 @@ import { fetchListingFieldOptions } from "../lib/listingOptions";
 import LocationPicker, { reverseGeocode } from "./LocationPicker";
 import { parseGoogleMapsLocation } from "../lib/googleMaps";
 import { getFormProfile, AREA_LABELS } from "../lib/listingProfile";
-import { isLandType, PLOT_AREA_UNITS, LAND_USE_OPTIONS as DEFAULT_LAND_USE_OPTIONS, PLOT_APPROVAL_OPTIONS, LAND_PHOTO_LABELS, resolvePlotArea, landValidationMessage, formatPlotArea } from "../lib/landListing";
+import { isLandType, PLOT_AREA_UNITS, LAND_USE_OPTIONS as DEFAULT_LAND_USE_OPTIONS, PLOT_APPROVAL_OPTIONS, LAND_PHOTO_LABELS, PLOT_ORIENTATION_OPTIONS, PLOT_OPEN_SIDES_OPTIONS, SOIL_TYPE_OPTIONS, WATER_CONNECTION_OPTIONS, ELECTRICITY_CONNECTION_OPTIONS, resolvePlotArea, landValidationMessage, formatPlotArea } from "../lib/landListing";
 import AuthModal from "./AuthModal";
 import { withExtraTypes, transactionFor } from "../lib/propertyTypes";
 import { Home, CheckCircle2 } from "lucide-react";
@@ -22,6 +22,9 @@ const DEFAULT_BHK_OPTIONS = ["1 RK", "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5 BHK"
 const DEFAULT_IDEAL_FOR_OPTIONS = ["Families", "Working Professionals", "Bachelors", "Students", "Retirees", "Senior Citizens", "Doctors / Clinics", "Commercial Setup", "Investors / High ROI", "Startups", "Corporate Lease", "Couples"];
 const DEFAULT_AMENITIES = ["Lift", "Parking", "Visitor Parking", "Power Backup", "Security", "24x7 Security", "CCTV", "Intercom", "Swimming Pool", "Gym", "Garden", "Club House", "Multipurpose Hall", "Indoor Games", "Kids Play Area", "Jogging Track", "Amphitheatre", "Yoga / Meditation Area", "Senior Citizen Sitout", "Cafeteria", "WiFi", "Housekeeping", "Fire Safety", "Rain Water Harvesting", "Sewage Treatment Plant", "Solar Water Heating", "EV Charging Point", "Water Softener Plant", "Vaastu Compliant", "Pet Friendly", "Gated Community"];
 const DEFAULT_POSSESSION_OPTIONS = ["Ready to Move", "Under Construction", "New Launch"];
+const CONSTRUCTION_STAGE_OPTIONS = ["Excavation", "Foundation", "Structure", "Brickwork", "Finishing", "Ready to move"];
+const COMMUNITY_TYPE_OPTIONS = ["Premium", "Mid-segment", "Affordable", "Luxury"];
+const RESIDENT_PROFILE_OPTIONS = ["Families", "Professionals", "Senior citizens", "Mixed community"];
 const FACING_OPTIONS = ["North", "South", "East", "West", "North-East", "North-West", "South-East", "South-West"];
 // ── New in Section 2A: Property Identity & Basic Details ──
 const LISTING_TYPE_OPTIONS = ["Sale", "Rent", "Lease", "Resale", "New Launch", "Under Construction"];
@@ -119,11 +122,21 @@ const EMPTY_FORM = {
   plotAreaUnit: "sqft",
   plotLength: "",
   plotWidth: "",
+  plotDimensions: "",
+  plotFrontage: "",
   roadWidth: "",
+  plotOpenSides: "",
   cornerPlot: false,
   boundaryWall: false,
   landUse: "",
+  plotOrientation: "",
+  soilType: "",
+  waterConnection: "",
+  electricityConnection: "",
   plotApproval: "",
+  constructionStage: "",
+  communityType: "",
+  residentProfile: "",
   openForJda: false,
   jdaTerms: "",
   titleVerified: false,
@@ -879,16 +892,36 @@ export default function PostProperty({ onNavigate }) {
                     <TextInput type="number" min="0" step="any" value={form.roadWidth} onChange={(e) => set("roadWidth", e.target.value)} placeholder="e.g. 30" />
                   </Field>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <Field label="Length (ft)" hint="Optional">
                     <TextInput type="number" min="0" step="any" value={form.plotLength} onChange={(e) => set("plotLength", e.target.value)} placeholder="e.g. 60" />
                   </Field>
                   <Field label="Width (ft)" hint="Optional">
                     <TextInput type="number" min="0" step="any" value={form.plotWidth} onChange={(e) => set("plotWidth", e.target.value)} placeholder="e.g. 30" />
                   </Field>
+                  <Field label="Plot Dimensions" hint="e.g. 60 × 40 ft">
+                    <TextInput value={form.plotDimensions} onChange={(e) => set("plotDimensions", e.target.value)} placeholder="e.g. 60 × 40 ft" />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Field label="Frontage (ft)" hint="Road-facing width">
+                    <TextInput type="number" min="0" step="any" value={form.plotFrontage} onChange={(e) => set("plotFrontage", e.target.value)} placeholder="e.g. 40" />
+                  </Field>
+                  <Field label="Number of Open Sides">
+                    <Select value={form.plotOpenSides} onChange={(e) => set("plotOpenSides", e.target.value)}>
+                      <option value="">— Select —</option>
+                      {PLOT_OPEN_SIDES_OPTIONS.map((n) => <option key={n} value={n}>{n} {n === "1" ? "Open Side" : "Open Sides"}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="Plot Orientation">
+                    <Select value={form.plotOrientation} onChange={(e) => set("plotOrientation", e.target.value)}>
+                      <option value="">— Select —</option>
+                      {PLOT_ORIENTATION_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </Select>
+                  </Field>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Land Use">
+                  <Field label="Land-Use Type">
                     <CustomizableSelect
                       value={form.landUse}
                       onChange={(val) => set("landUse", val)}
@@ -906,6 +939,38 @@ export default function PostProperty({ onNavigate }) {
                       placeholder="— Select —"
                       addLabel="+ Add Custom Approval..."
                       inputPlaceholder="e.g. BDA Approved / Gram Panchayat"
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Field label="Soil Type (Optional)">
+                    <CustomizableSelect
+                      value={form.soilType}
+                      onChange={(val) => set("soilType", val)}
+                      options={SOIL_TYPE_OPTIONS}
+                      placeholder="— Optional —"
+                      addLabel="+ Add Custom Soil..."
+                      inputPlaceholder="e.g. Red Soil"
+                    />
+                  </Field>
+                  <Field label="Water Connection">
+                    <CustomizableSelect
+                      value={form.waterConnection}
+                      onChange={(val) => set("waterConnection", val)}
+                      options={WATER_CONNECTION_OPTIONS}
+                      placeholder="— Select —"
+                      addLabel="+ Add Custom Water..."
+                      inputPlaceholder="e.g. Municipal Pipeline"
+                    />
+                  </Field>
+                  <Field label="Electricity Connection">
+                    <CustomizableSelect
+                      value={form.electricityConnection}
+                      onChange={(val) => set("electricityConnection", val)}
+                      options={ELECTRICITY_CONNECTION_OPTIONS}
+                      placeholder="— Select —"
+                      addLabel="+ Add Custom Power..."
+                      inputPlaceholder="e.g. 3-Phase Connected"
                     />
                   </Field>
                 </div>
@@ -1174,6 +1239,27 @@ export default function PostProperty({ onNavigate }) {
                 )}
               </div>
             </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+              <Field label="Current Construction Stage" hint="Optional — especially for projects under construction">
+                <Select value={form.constructionStage} onChange={(e) => set("constructionStage", e.target.value)}>
+                  <option value="">— N/A —</option>
+                  {CONSTRUCTION_STAGE_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </Select>
+              </Field>
+              <Field label="Community Type" hint="Optional segment classification">
+                <Select value={form.communityType} onChange={(e) => set("communityType", e.target.value)}>
+                  <option value="">— N/A —</option>
+                  {COMMUNITY_TYPE_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                </Select>
+              </Field>
+              <Field label="Resident Profile" hint="Optional community demographic">
+                <Select value={form.residentProfile} onChange={(e) => set("residentProfile", e.target.value)}>
+                  <option value="">— N/A —</option>
+                  {RESIDENT_PROFILE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                </Select>
+              </Field>
+            </div>
 
             {/* Investment Corridor / Opportunity */}
             <Field label="Investment Corridor / Advisory Opportunity" hint="Link this property directly to an Investment Corridor (e.g. Nayapalli, Main Road) so visitors browsing investment opportunities find this property directly.">
@@ -1683,6 +1769,7 @@ export default function PostProperty({ onNavigate }) {
                 {form.nearbyLandmarks.map((l) => (
                   <div key={l._key} className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_0.8fr_0.8fr_auto] gap-2 sm:items-center">
                     <Select value={l.category} onChange={(e) => updateLandmark(l._key, "category", e.target.value)}>
+                      {l.category && !LANDMARK_CATEGORIES.includes(l.category) && <option value={l.category}>{l.category}</option>}
                       {LANDMARK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </Select>
                     <TextInput value={l.name} onChange={(e) => updateLandmark(l._key, "name", e.target.value)} placeholder="Name (e.g. DAV Public School)" />

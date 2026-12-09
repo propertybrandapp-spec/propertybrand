@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { fetchPublicPosts } from "../lib/blogPosts";
 import { useSavedItems } from "../lib/SavedItemsContext";
-import { Home, Key, TrendingUp, Building2, Sofa, BarChart3, ClipboardList, Landmark, PenLine, Search, DollarSign, Newspaper, Inbox } from "lucide-react";
+import FormattedContent from "./FormattedContent";
+import { Home, Key, TrendingUp, Building2, Sofa, BarChart3, ClipboardList, Landmark, PenLine, Search, DollarSign, Newspaper, Inbox, X, Share2, Check, ArrowRight, Bookmark } from "lucide-react";
 
 // ── Static content (categories for the filter UI, market news ticker) ───────
 
@@ -67,12 +68,19 @@ const QUICK_GUIDES = [
 ];
 
 // ── Blog Card ─────────────────────────────────────────────────────────────────
-function BlogCard({ post }) {
+function BlogCard({ post, onOpen }) {
   const { isPostSaved, toggleSavePost } = useSavedItems();
   const bookmarked = isPostSaved(post.dbId || post.id);
+  const authorName = post.author || "PropertyBrands";
 
   return (
-    <div className="bg-[#FFFFFF] rounded-xl border border-[#E2E8F0] overflow-hidden hover:shadow-lg transition-shadow duration-200 cursor-pointer group flex flex-col">
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen && onOpen(post)}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen && onOpen(post); } }}
+      className="bg-[#FFFFFF] rounded-xl border border-[#E2E8F0] overflow-hidden hover:shadow-lg transition-shadow duration-200 cursor-pointer group flex flex-col text-left"
+    >
       {/* Image */}
       <div className="relative h-44 overflow-hidden">
         <img
@@ -108,7 +116,7 @@ function BlogCard({ post }) {
 
         {/* Tags */}
         <div className="flex flex-wrap gap-1.5 mb-3">
-          {post.tags.slice(0, 2).map((tag) => (
+          {(post.tags || []).slice(0, 2).map((tag) => (
             <span key={tag} className="text-[10px] bg-[#F1F5F9] text-[#6B7280] px-2 py-0.5 rounded-full font-medium">
               #{tag}
             </span>
@@ -119,9 +127,9 @@ function BlogCard({ post }) {
         <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0]">
           <div className="flex items-center gap-1.5">
             <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#1565C0] to-[#1565C0] flex items-center justify-center text-white text-[8px] font-bold">
-              {post.author.charAt(0)}
+              {authorName.charAt(0).toUpperCase()}
             </div>
-            <span className="text-[10px] text-[#6B7280] font-medium">{post.author}</span>
+            <span className="text-[10px] text-[#6B7280] font-medium">{authorName}</span>
           </div>
           <div className="flex items-center gap-2 text-[10px] text-[#6B7280]">
             <span className="flex items-center gap-0.5">
@@ -145,9 +153,16 @@ function BlogCard({ post }) {
 }
 
 // ── Featured Article ──────────────────────────────────────────────────────────
-function FeaturedArticle({ article }) {
+function FeaturedArticle({ article, onOpen }) {
+  const authorName = article.author || "PropertyBrands";
   return (
-    <div className="relative h-72 overflow-hidden rounded-3xl border border-slate-200 shadow-lg cursor-pointer group bg-white">
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen && onOpen(article)}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen && onOpen(article); } }}
+      className="relative h-72 overflow-hidden rounded-3xl border border-slate-200 shadow-lg cursor-pointer group bg-white"
+    >
       
       {/* Image */}
       <img
@@ -197,12 +212,12 @@ function FeaturedArticle({ article }) {
           {/* Author */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1565C0] to-[#F59E0B] flex items-center justify-center text-white text-[10px] font-bold shadow-md">
-              {article.author.charAt(0)}
+              {authorName.charAt(0).toUpperCase()}
             </div>
 
             <div>
               <p className="text-white text-xs font-semibold">
-                {article.author}
+                {authorName}
               </p>
 
               <p className="text-slate-400 text-[10px]">
@@ -212,7 +227,11 @@ function FeaturedArticle({ article }) {
           </div>
 
           {/* CTA */}
-          <button className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:border-[#1565C0] hover:bg-[#1565C0]">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onOpen && onOpen(article); }}
+            className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:border-[#1565C0] hover:bg-[#1565C0] cursor-pointer"
+          >
             Read Full Article
 
             <svg
@@ -290,10 +309,161 @@ function NewsFeed({ onNavigate }) {
   );
 }
 
+// ── Article Reader Modal ─────────────────────────────────────────────────────
+function ArticleReaderModal({ post, allPosts, onClose, onSelectPost }) {
+  const { isPostSaved, toggleSavePost } = useSavedItems();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  if (!post) return null;
+  const bookmarked = isPostSaved(post.dbId || post.id);
+  const authorName = post.author || "PropertyBrands Advisory";
+  const related = (allPosts || []).filter((p) => p.id !== post.id).slice(0, 2);
+
+  function handleShare() {
+    const url = window.location.href;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }).catch(() => {});
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Action Bar */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-white sticky top-0 z-10 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`${post.categoryColor || "bg-blue-600"} text-white text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0`}>
+              {post.category}
+            </span>
+            <span className="text-xs text-slate-500 truncate">{post.date} · {post.readTime}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleSavePost(post)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                bookmarked
+                  ? "bg-blue-50 text-[#1565C0] border-blue-200"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${bookmarked ? "fill-[#1565C0]" : ""}`} />
+              <span>{bookmarked ? "Saved" : "Save"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copied ? "Copied" : "Share"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close article"
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto flex-1">
+          {post.image && (
+            <div className="h-56 sm:h-72 w-full overflow-hidden bg-slate-100">
+              <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
+            </div>
+          )}
+
+          <div className="p-6 sm:p-8 space-y-5">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+              {post.title}
+            </h1>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1565C0] to-[#0D47A1] text-white flex items-center justify-center text-xs font-bold">
+                  {authorName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">{authorName}</p>
+                  <p className="text-[11px] text-slate-500">{post.authorRole || "PropertyBrands Editorial"}</p>
+                </div>
+              </div>
+              {post.tags?.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {post.tags.map((t) => (
+                    <span key={t} className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+                      #{t}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {post.excerpt && (
+              <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 text-sm text-blue-950 font-medium leading-relaxed">
+                {post.excerpt}
+              </div>
+            )}
+
+            <div className="text-slate-700 leading-relaxed">
+              <FormattedContent text={post.content || post.excerpt || "Full article content will be available shortly."} />
+            </div>
+
+            {related.length > 0 && (
+              <div className="pt-6 mt-6 border-t border-slate-200">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">More Articles You May Like</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {related.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => onSelectPost(r)}
+                      className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-[#1565C0] hover:bg-blue-50/40 transition text-left cursor-pointer group"
+                    >
+                      <img src={r.image} alt={r.title} className="w-14 h-14 rounded-lg object-cover shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-bold text-[#1565C0]">{r.category}</p>
+                        <p className="text-xs font-bold text-slate-900 line-clamp-2 group-hover:text-[#1565C0]">{r.title}</p>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#1565C0] shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Export ───────────────────────────────────────────────────────────────
 export default function BlogInsights({ onNavigate }) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [dbPosts, setDbPosts] = useState(null); // null = still loading, [] = loaded but empty
+  const [selectedPost, setSelectedPost] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,7 +542,7 @@ export default function BlogInsights({ onNavigate }) {
           <>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
-                <FeaturedArticle article={featuredArticle} />
+                <FeaturedArticle article={featuredArticle} onOpen={setSelectedPost} />
               </div>
               <div className="lg:col-span-1">
                 <NewsFeed onNavigate={onNavigate} />
@@ -382,7 +552,7 @@ export default function BlogInsights({ onNavigate }) {
             {/* ── Blog Grid ── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {filtered.map((post) => (
-                <BlogCard key={post.id} post={post} />
+                <BlogCard key={post.id} post={post} onOpen={setSelectedPost} />
               ))}
             </div>
 
@@ -464,6 +634,15 @@ export default function BlogInsights({ onNavigate }) {
 </div>
 
       </div>
+
+      {selectedPost && (
+        <ArticleReaderModal
+          post={selectedPost}
+          allPosts={posts}
+          onClose={() => setSelectedPost(null)}
+          onSelectPost={(p) => setSelectedPost(p)}
+        />
+      )}
     </section>
   );
 }
