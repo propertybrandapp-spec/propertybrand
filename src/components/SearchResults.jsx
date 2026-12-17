@@ -14,12 +14,12 @@ import {
 // Fallback defaults for the filter sidebar — kept in sync with "Site
 // Content" → Listing Options in the admin console (see the fetch below).
 const DEFAULT_PROPERTY_TYPES = ["Apartment", "Villa", "Independent House", "Duplex", "Plot", "Commercial", "Office Space", "Shop / Showroom", "Warehouse / Industrial Shed", "Farmhouse", "Penthouse", "Studio Apartment", "Agricultural Land"];
-const POSSESSION = ["Ready to Move", "Under Construction"];
+const POSSESSION = ["Ready to Move", "Under Construction", "New Launch", "Pre-Launch"];
 const POSTED_BY = ["Owner", "Builder", "Agent"];
 const DEFAULT_AMENITIES_LIST = ["Lift", "Parking", "Visitor Parking", "Power Backup", "Security", "24x7 Security", "CCTV", "Intercom", "Swimming Pool", "Gym", "Garden", "Club House", "Multipurpose Hall", "Indoor Games", "Kids Play Area", "Jogging Track", "Amphitheatre", "Yoga / Meditation Area", "Senior Citizen Sitout", "Cafeteria", "WiFi", "Housekeeping", "Fire Safety", "Rain Water Harvesting", "Sewage Treatment Plant", "Solar Water Heating", "EV Charging Point", "Water Softener Plant", "Vaastu Compliant", "Pet Friendly", "Gated Community"];
 const SORT_OPTIONS = ["Relevance", "Price: Low to High", "Price: High to Low", "Newest First", "Area: Large to Small"];
 const DEFAULT_BHK_OPTIONS = ["1 RK", "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5 BHK", "5+ BHK"];
-const DEFAULT_TAGS_LIST = ["Luxury", "Affordable", "Gated Community", "Office", "Retail", "Industrial", "Co-living", "Student Accommodation", "New Launch", "Ready to Move", "RERA Approved", "Corner Plot", "Investment Opportunity"];
+const DEFAULT_TAGS_LIST = ["Luxury", "Affordable", "Gated Community", "Office", "Retail", "Industrial", "Co-living", "Student Accommodation", "Pre-Launch", "New Launch", "Ready to Move", "RERA Approved", "Corner Plot", "Investment Opportunity"];
 
 // ── Complete Property Category Architecture (Section 2 of Blueprint) ────────
 export const PROPERTY_SECTORS = [
@@ -637,7 +637,15 @@ export default function SearchResults({ initialFilters, onNavigate, onFiltersCha
     if (!matchesBudget(p, filters.budget)) return false;
     if (!matchesPropertyType(filters.types, p)) return false;
     if (filters.bhk.length && !filters.bhk.some(b => p.bhk.includes(b))) return false;
-    if (filters.possession.length && !filters.possession.includes(p.status)) return false;
+    if (filters.possession.length) {
+      const matchesStage = filters.possession.some((pos) =>
+        sameText(p.status, pos) ||
+        sameText(p.listingType, pos) ||
+        sameText(p.constructionStage, pos) ||
+        (p.tags || []).some((t) => sameText(t, pos))
+      );
+      if (!matchesStage) return false;
+    }
     if (filters.postedBy?.length && !filters.postedBy.includes(p.postedBy)) return false;
     if (filters.verifiedOnly && !p.verified) return false;
     if (filters.jdaOnly && !p.openForJda && !matchesTags(["JDA", "Joint Development"], p)) return false;

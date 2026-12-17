@@ -213,8 +213,7 @@ export default function Hero({ onNavigate }) {
     } else if (currentTab === "Commercial") {
       types = ["Commercial", "Office Space", "Shop / Showroom", "Warehouse / Industrial Shed"];
     } else if (currentTab === "New Projects") {
-      possession = ["Under Construction"];
-      tags = ["New Launch"];
+      possession = ["Under Construction", "New Launch", "Pre-Launch"];
     }
 
     const budgetRange = currentBudget ? parseBudgetRange(currentBudget) : null;

@@ -21,13 +21,13 @@ const DEFAULT_PROPERTY_TYPES = ["Apartment", "Villa", "Independent House", "Dupl
 const DEFAULT_BHK_OPTIONS = ["1 RK", "1 BHK", "2 BHK", "3 BHK", "4 BHK", "5 BHK", "5+ BHK"];
 const DEFAULT_IDEAL_FOR_OPTIONS = ["Families", "Working Professionals", "Bachelors", "Students", "Retirees", "Senior Citizens", "Doctors / Clinics", "Commercial Setup", "Investors / High ROI", "Startups", "Corporate Lease", "Couples"];
 const DEFAULT_AMENITIES = ["Lift", "Parking", "Visitor Parking", "Power Backup", "Security", "24x7 Security", "CCTV", "Intercom", "Swimming Pool", "Gym", "Garden", "Club House", "Multipurpose Hall", "Indoor Games", "Kids Play Area", "Jogging Track", "Amphitheatre", "Yoga / Meditation Area", "Senior Citizen Sitout", "Cafeteria", "WiFi", "Housekeeping", "Fire Safety", "Rain Water Harvesting", "Sewage Treatment Plant", "Solar Water Heating", "EV Charging Point", "Water Softener Plant", "Vaastu Compliant", "Pet Friendly", "Gated Community"];
-const DEFAULT_POSSESSION_OPTIONS = ["Ready to Move", "Under Construction", "New Launch"];
-const CONSTRUCTION_STAGE_OPTIONS = ["Excavation", "Foundation", "Structure", "Brickwork", "Finishing", "Ready to move"];
+const DEFAULT_POSSESSION_OPTIONS = ["Ready to Move", "Under Construction", "New Launch", "Pre-Launch"];
+const CONSTRUCTION_STAGE_OPTIONS = ["Pre-Launch", "Excavation", "Foundation", "Structure", "Brickwork", "Finishing", "Ready to move"];
 const COMMUNITY_TYPE_OPTIONS = ["Premium", "Mid-segment", "Affordable", "Luxury"];
 const RESIDENT_PROFILE_OPTIONS = ["Families", "Professionals", "Senior citizens", "Mixed community"];
 const FACING_OPTIONS = ["North", "South", "East", "West", "North-East", "North-West", "South-East", "South-West"];
 // ── New in Section 2A: Property Identity & Basic Details ──
-const LISTING_TYPE_OPTIONS = ["Sale", "Rent", "Lease", "Resale", "New Launch", "Under Construction"];
+const LISTING_TYPE_OPTIONS = ["Sale", "Rent", "Lease", "Resale", "Pre-Launch", "New Launch", "Under Construction"];
 const VASTU_OPTIONS = ["Vastu Compliant", "Not Vastu Compliant", "Not Specified"];
 const FURNISHING_OPTIONS = ["Unfurnished", "Semi-furnished", "Fully furnished"];
 const CONDITION_OPTIONS = ["New", "Renovated", "Well maintained", "Needs renovation"];
@@ -877,7 +877,7 @@ export default function PostProperty({ onNavigate }) {
                   <p className="text-xs mt-0.5" style={{ color: "#6B7280" }}>Plots are searched by size, road access and approvals — fill in what you know.</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Plot Area" required hint="Pick the unit you know — we store it in sq ft.">
+                  <Field label="Plot Area" hint="Optional — pick the unit you know if available (stored in sq ft).">
                     <div className="flex gap-2">
                       <TextInput type="number" min="0" step="any" value={form.plotAreaValue} onChange={(e) => set("plotAreaValue", e.target.value)} placeholder="e.g. 1800" />
                       <Select value={form.plotAreaUnit} onChange={(e) => set("plotAreaUnit", e.target.value)}>
