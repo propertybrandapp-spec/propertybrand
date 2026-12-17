@@ -16,6 +16,7 @@ begin
   for r in
     select conname
     from pg_constraint
+    
     where conrelid = 'public.listings'::regclass
       and contype = 'c'
       and (

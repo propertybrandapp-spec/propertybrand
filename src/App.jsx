@@ -38,6 +38,7 @@ import BuildMoveHub from "./components/BuildMoveHub";
 import LifestyleHub from "./components/LifestyleHub";
 import GrihapraveshHub from "./components/GrihapraveshHub";
 import AgreementSign from "./components/AgreementSign";
+import EngagementSignInModal from "./components/EngagementSignInModal";
 
 // ── Simple client-side page router ───────────────────────────────────────────
 // Pages: "home" | "search" | "channel-partner" | "property-management"
@@ -294,6 +295,9 @@ function AppContent() {
 
       {/* ── Footer always visible ── */}
       <Footer onNavigate={navigate} />
+
+      {/* ── 5-Minute Engagement Google Sign-In Popup ── */}
+      <EngagementSignInModal />
     </div>
   );
 }
